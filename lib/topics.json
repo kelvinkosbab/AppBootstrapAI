@@ -184,5 +184,14 @@
       "apple": ["swift-library-pro", "swift-package-pro", "swift-docc-pro"],
       "android": ["android-library-pro", "r8-shrink-pro"]
     }
+  },
+  "github": {
+    "description": "GitHub workflow and Actions: pull requests and templates, CODEOWNERS, Dependabot, release notes, and workflow security (permissions, pinned actions, script injection, pull_request_target, timeouts).",
+    "rules": {
+      "shared": ["github-actions.md"]
+    },
+    "skills": {
+      "shared": ["github-workflow-pro"]
+    }
   }
 }

@@ -443,8 +443,8 @@ source "$SCRIPT_DIR/lib/detect_platform.sh"
 
 # --- Feature categories -------------------------------------------------------
 
-ALL_CATEGORIES="core concurrency ui testing docs error-handling packaging logging localization linting compliance memory-storage performance persistence ai migration shrinking spatial deployment architecture intents security library"
-RECOMMENDED_CATEGORIES="core concurrency ui testing docs error-handling packaging logging localization linting compliance memory-storage performance"
+ALL_CATEGORIES="core concurrency ui testing docs error-handling packaging logging localization linting compliance memory-storage performance github persistence ai migration shrinking spatial deployment architecture intents security library"
+RECOMMENDED_CATEGORIES="core concurrency ui testing docs error-handling packaging logging localization linting compliance memory-storage performance github"
 
 # --- recommend: analyze a directory and print the suggested command ----------
 # Self-contained, read-only. Lives here (after the category constants) so the

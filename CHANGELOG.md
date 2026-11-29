@@ -10,6 +10,16 @@ The `1.0.0` section reconstructs the bundle's capabilities from pre-tag history.
 
 ### Added
 
+- **`github` feature category** (in `recommended`, either platform). The
+  `github-workflow-pro` skill opens and updates pull requests with the repo's
+  template, linked issues, the requesting user as assignee, reviewers, and
+  labels; answers review comments; triages failed checks and Actions runs;
+  writes and triages issues; cuts releases with generated notes; and sets up
+  PR templates, issue forms, CODEOWNERS, rulesets, and Dependabot. The
+  `github-actions.md` rule covers workflow security (least-privilege tokens,
+  SHA-pinned actions, script injection, `pull_request_target`) and fast,
+  predictable Apple and Android CI. The `CLAUDE.md` templates gain a
+  **Pull requests** section, and `audit --topic github` adds `gh-*` findings.
 - **`flaky-tests-pro`** (either platform, `testing` category). A workflow to
   reproduce a flaky test (`xcodebuild -test-iterations` /
   `-run-tests-until-failure`, `swift test --repeat-until`, Gradle and
