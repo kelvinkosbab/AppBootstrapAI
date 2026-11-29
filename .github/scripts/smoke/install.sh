@@ -137,6 +137,8 @@ assert_dir_exists  "$target_rec/.claude/skills/swift-memory-storage-pro"        
 assert_dir_exists  "$target_rec/.claude/skills/android-memory-storage-pro"                  "recommended includes memory/storage skill (android)"
 assert_dir_exists  "$target_rec/.claude/skills/swift-package-pro"                           "recommended includes packaging skill"
 assert_dir_exists  "$target_rec/.claude/skills/instruments-profiling-pro"                   "recommended includes performance skill"
+assert_file_exists "$target_rec/.claude/skills/github-workflow-pro/SKILL.md"                "recommended includes github skill"
+assert_file_exists "$target_rec/.claude/rules/github-actions.md"                           "recommended includes github-actions rule"
 assert_file_exists "$target_rec/.claude/rules/apple-motion-design.md"                      "recommended includes motion rule (apple)"
 assert_file_exists "$target_rec/.claude/rules/android-motion-design.md"                    "recommended includes motion rule (android)"
 assert_file_exists "$target_rec/.claude/skills/motion-design-pro/NOTICE.md"                "recommended includes motion skill with its license notice"
@@ -254,7 +256,7 @@ for c in data['categories']:
     assert isinstance(c['recommended'], bool), f'recommended must be bool: {c}'
 # recommended preset must be exactly the 13 day-one categories
 recommended = {c['name'] for c in data['categories'] if c['recommended']}
-assert recommended == {'core','concurrency','ui','testing','docs','error-handling','packaging','logging','localization','linting','compliance','memory-storage','performance'}, \
+assert recommended == {'core','concurrency','ui','testing','docs','error-handling','packaging','logging','localization','linting','compliance','memory-storage','performance','github'}, \
     f'unexpected recommended set: {recommended}'
 # Every rule should have filename/category/installed/description
 for r in data['rules']:

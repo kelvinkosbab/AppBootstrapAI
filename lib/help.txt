@@ -47,8 +47,8 @@
 #                rules and skills to read: concurrency, architecture,
 #                accessibility, ui, localization, testing, compliance,
 #                logging, docs, deployment, linting, memory, storage,
-#                intents, security, performance, motion, library (see
-#                lib/topics.json).
+#                intents, security, performance, motion, library, github
+#                (see lib/topics.json).
 #   upgrade      3-way diff a prior install vs. the current bundle (plan-only;
 #                add --apply to write). Alias: the --upgrade flag.
 #   uninstall    Reverse a prior install. Alias: the --uninstall flag.
@@ -119,7 +119,7 @@
 #                        - recommended (default) → curated subset for most apps:
 #                            core, concurrency, ui, testing, docs,
 #                            error-handling, packaging, logging, localization, linting,
-#                            compliance, memory-storage, performance
+#                            compliance, memory-storage, performance, github
 #                        - all                   → every category
 #                        - custom CSV, e.g. --features core,testing,docs
 #                        - composable, e.g. --features recommended,ai,persistence
@@ -146,6 +146,9 @@
 #                                           pressure, file locations, backup rules, secrets,
 #                                           free space, app size
 #                          performance      Instruments / xctrace profiling and hang triage
+#                          github           GitHub workflow: PRs (template, assignee, reviewers,
+#                                           labels), review and failed-check triage, issues,
+#                                           releases, repo setup, secure Actions workflows
 #                          persistence      Core Data under Swift 6
 #                          ai               In-app AI models: Apple Foundation Models (iOS 26+)
 #                                           + Android Gemini Nano / ML Kit GenAI / Firebase AI Logic

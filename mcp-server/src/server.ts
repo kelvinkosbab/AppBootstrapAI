@@ -79,6 +79,7 @@ const CATEGORY_DESCRIPTIONS: Record<string, string> = {
     compliance:       "Region-specific App Store / Play rules: storefront availability, China ICP and generative-AI filings, third-party AI brand mentions, EU trader status, storefront-based gating, regional rejections.",
     "memory-storage": "Memory and on-device storage (Apple + Android): retain cycles and Context leaks, image decode size, bounded caches, memory pressure, storage locations, backup rules, secrets, free space, app size.",
     performance:      "Profiling with Instruments / xctrace: recording and reading traces, call trees, symbolication, hang triage.",
+    github:           "GitHub workflow (Apple + Android): opening PRs with the template, assignee, reviewers, and labels; review and failed-check triage; issues; releases; repo setup; secure, fast GitHub Actions workflows.",
     persistence:      "Core Data under Swift 6 strict concurrency.",
     ai:               "In-app AI models: Apple Foundation Models (iOS 26+) + Android Gemini Nano / ML Kit GenAI / Firebase AI Logic.",
     migration:        "Android XML/Fragment → Compose migration.",

@@ -681,6 +681,8 @@ def _structural(target, platforms, facts, findings, kind) -> None:
     if kind == "package":
         _library_checks(target, platforms, add)
 
+    _github_checks(target, add)
+
     # A library never ships to a store, so it has no regions to record.
     if kind == "app" and platforms and facts["source_files"] and not os.path.isfile(
             os.path.join(target, "docs", "compliance", "regions.md")):
@@ -753,6 +755,91 @@ def _library_checks(target, platforms, add) -> None:
             add("lib-android-target-sdk", "Library module sets targetSdk (deprecated for libraries)", "low",
                 _LIB_ANDROID_RULE, _LIB_ANDROID_SKILL,
                 "Move it to `lint { targetSdk = … }` and `testOptions { targetSdk = … }`.", rel)
+
+
+# --- GitHub checks (github-actions.md, github-workflow-pro) -------------------
+
+_GH_RULE, _GH_SKILL = "github-actions.md", "github-workflow-pro"
+_USES = re.compile(r"^\s*-?\s*uses:\s*['\"]?([^\s'\"#]+)")
+_SHA_REF = re.compile(r"@[0-9a-f]{40}$")
+_FIRST_PARTY = ("actions/", "github/")
+_UNTRUSTED_EXPR = re.compile(
+    r"\$\{\{\s*github\.(head_ref|event\.(issue|pull_request|comment|review|review_comment|discussion"
+    r"|head_commit|commits|pages|workflow_run)[\w.\[\]*]*(?<!base)\.(title|body|message|name|label|ref|email"
+    r"|head_branch|default_branch|page_name))\b")
+_ASSIGNMENT = re.compile(r"^\s*-?\s*[A-Za-z_][\w-]*:\s*['\"]?\$\{\{")
+_PR_HEAD_CHECKOUT = re.compile(r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref"
+                               r"|refs/pull/")
+
+
+def _workflow_files(target):
+    out = []
+    for pattern in (".github/workflows/*.yml", ".github/workflows/*.yaml"):
+        for p in sorted(glob.glob(os.path.join(target, pattern))):
+            out.append((os.path.relpath(p, target).replace(os.sep, "/"), _read(p)))
+    return out
+
+
+def _github_checks(target, add) -> None:
+    """GitHub workflow and repo-hygiene checks, for repos that have a .github/ directory."""
+    if not os.path.isdir(os.path.join(target, ".github")):
+        return
+    workflows = _workflow_files(target)
+    for rel, text in workflows:
+        lines = text.splitlines()
+        code = [(n, l) for n, l in enumerate(lines, 1) if not l.lstrip().startswith("#")]
+        for n, line in code:
+            m = _USES.match(line)
+            if m:
+                ref = m.group(1)
+                if not (ref.startswith(("./", "docker://")) or ref.startswith(_FIRST_PARTY)
+                        or "@" not in ref or _SHA_REF.search(ref)):
+                    add("gh-action-unpinned", "Third-party action not pinned to a commit SHA", "medium",
+                        _GH_RULE, _GH_SKILL,
+                        "Pin to the full 40-character SHA with the version in a comment; let Dependabot update it.",
+                        f"{rel}:{n}")
+            if _UNTRUSTED_EXPR.search(line) and not re.match(r"^\s*-?\s*if:", line) \
+                    and not (_ASSIGNMENT.match(line) and not re.match(r"^\s*-?\s*run:", line)):
+                add("gh-workflow-script-injection", "Untrusted event text interpolated into a script", "high",
+                    _GH_RULE, _GH_SKILL,
+                    "Pass the value through `env:` and reference \"$VAR\" in the script.", f"{rel}:{n}")
+        body = "\n".join(l for _, l in code)
+        if not re.search(r"^\s*permissions:", body, re.M):
+            add("gh-workflow-no-permissions", "Workflow doesn't set token permissions", "medium",
+                _GH_RULE, _GH_SKILL,
+                "Add top-level `permissions: contents: read` and grant more only to the jobs that need it.", rel)
+        if re.search(r"\bpull_request_target\b|\bworkflow_run\b", body) and _PR_HEAD_CHECKOUT.search(body):
+            add("gh-workflow-untrusted-checkout", "pull_request_target / workflow_run job checks out PR code",
+                "high", _GH_RULE, _GH_SKILL,
+                "Build PR code under `pull_request`; keep privileged triggers to labeling or commenting.", rel)
+        if re.search(r"^\s*runs-on:", body, re.M) and "timeout-minutes" not in body:
+            add("gh-workflow-no-timeout", "Workflow jobs have no timeout-minutes (default is 6 hours)", "low",
+                _GH_RULE, _GH_SKILL,
+                "Set `timeout-minutes` on every job, especially macOS ones.", rel)
+
+    def exists(*names):
+        return any(os.path.isfile(os.path.join(target, n)) for n in names)
+
+    if not (exists(".github/pull_request_template.md", ".github/PULL_REQUEST_TEMPLATE.md",
+                   "pull_request_template.md", "PULL_REQUEST_TEMPLATE.md",
+                   "docs/pull_request_template.md", "docs/PULL_REQUEST_TEMPLATE.md")
+            or glob.glob(os.path.join(target, ".github", "PULL_REQUEST_TEMPLATE", "*.md"))):
+        add("gh-no-pr-template", "No pull request template", "low", None, _GH_SKILL,
+            "Add .github/pull_request_template.md (why, what changed, how tested, checklist).",
+            ".github/pull_request_template.md")
+    dependabot = next((os.path.join(target, n) for n in (".github/dependabot.yml", ".github/dependabot.yaml")
+                       if os.path.isfile(os.path.join(target, n))), None)
+    renovate = exists("renovate.json", "renovate.json5", ".renovaterc", ".renovaterc.json",
+                      ".github/renovate.json", ".github/renovate.json5")
+    if not dependabot and not renovate:
+        add("gh-no-dependency-updates", "No Dependabot or Renovate configuration", "low", _GH_RULE, _GH_SKILL,
+            "Add .github/dependabot.yml for github-actions plus swift / gradle / bundler as present.",
+            ".github/dependabot.yml")
+    elif dependabot and workflows and not re.search(r"package-ecosystem:\s*['\"]?github-actions",
+                                                      _read(dependabot)):
+        add("gh-dependabot-no-actions", "Dependabot doesn't update GitHub Actions", "low", _GH_RULE, _GH_SKILL,
+            "Add a `package-ecosystem: github-actions` entry so pinned actions stay current.",
+            os.path.relpath(dependabot, target).replace(os.sep, "/"))
 
 
 # --- Package.swift checks (apple-spm-package-conventions.md) -----------------

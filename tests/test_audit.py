@@ -326,5 +326,86 @@ kotlin { explicitApi() }
         self.assertNotIn("library", rec["features_detected_extras"])
 
 
+
+class GitHubChecks(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = self.tmp.name
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_checks(self):
+        findings = {}
+
+        def add(id_, title, sev, rule, skill, fix, loc):
+            findings.setdefault(id_, audit.Finding(id_, title, sev, rule, skill, fix)).add(loc)
+
+        audit._github_checks(self.root, add)
+        return findings
+
+    BAD = """name: CI
+on: [pull_request_target]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: gradle/actions/setup-gradle@v4
+      - run: echo "${{ github.event.pull_request.title }}"
+"""
+    GOOD = """name: CI
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: gradle/actions/setup-gradle@0123456789abcdef0123456789abcdef01234567 # v4
+      - uses: ./.github/actions/setup
+      - if: ${{ github.event.pull_request.title != '' }}
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: echo "$TITLE ${{ github.event.pull_request.base.ref }}"
+"""
+    DEPENDABOT = "version: 2\nupdates:\n  - package-ecosystem: github-actions\n    directory: /\n"
+
+    def test_no_github_dir_is_skipped(self):
+        self.assertEqual(self.run_checks(), {})
+
+    def test_bad_workflow(self):
+        write(self.root, ".github/workflows/ci.yml", self.BAD)
+        found = self.run_checks()
+        self.assertEqual(set(found), {
+            "gh-action-unpinned", "gh-workflow-script-injection", "gh-workflow-no-permissions",
+            "gh-workflow-untrusted-checkout", "gh-workflow-no-timeout",
+            "gh-no-pr-template", "gh-no-dependency-updates"})
+        self.assertEqual(found["gh-action-unpinned"].locations, [".github/workflows/ci.yml:10"])
+        self.assertEqual(found["gh-workflow-script-injection"].locations, [".github/workflows/ci.yml:11"])
+
+    def test_clean_repo(self):
+        write(self.root, ".github/workflows/ci.yml", self.GOOD)
+        write(self.root, ".github/pull_request_template.md", "## Why\n")
+        write(self.root, ".github/dependabot.yml", self.DEPENDABOT)
+        self.assertEqual(self.run_checks(), {})
+
+    def test_dependabot_without_actions(self):
+        write(self.root, ".github/workflows/ci.yml", self.GOOD)
+        write(self.root, ".github/PULL_REQUEST_TEMPLATE/default.md", "## Why\n")
+        write(self.root, ".github/dependabot.yml", "version: 2\nupdates:\n  - package-ecosystem: swift\n")
+        self.assertEqual(set(self.run_checks()), {"gh-dependabot-no-actions"})
+
+    def test_renovate_counts(self):
+        write(self.root, ".github/pull_request_template.md", "## Why\n")
+        write(self.root, "renovate.json", "{}")
+        self.assertEqual(self.run_checks(), {})
+
+
 if __name__ == "__main__":
     unittest.main()
