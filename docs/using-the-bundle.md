@@ -21,6 +21,8 @@
 - "Use `android-library-pro` to set up Maven Central publishing for our SDK modules."
 - "Use `github-workflow-pro` to open a draft PR for this branch, assigned to me, with the repo's template filled in."
 - "Use `github-workflow-pro` to find out why CI failed on my PR and fix it."
+- "Use `github-actions-pro` to audit our workflows and fix checks that can never fail."
+- "Use `github-ci-ops-pro` to tell me where our Actions minutes go and how to cut them."
 - "Use `instruments-profiling-pro` to find out why the feed hangs on first launch."
 - "Use `motion-design-pro` to define our motion tokens and write the motion spec with our designer."
 - "Use `motion-design-pro` to review the onboarding animations for timing, consistency, and Reduce Motion."

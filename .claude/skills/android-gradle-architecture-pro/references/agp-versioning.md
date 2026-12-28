@@ -131,7 +131,7 @@ When you bump Kotlin, **bump KSP in the same edit**. A common mistake: bump Kotl
 - **Setting `composeOptions.kotlinCompilerExtensionVersion` under Kotlin 2.0+** — fights the new Compose plugin model. Remove.
 - **Kotlin and KSP version drift** — KSP is the most common "I forgot to bump" issue. Bump together.
 - **AGP bumped without matching Gradle wrapper bump** — build fails with "AGP X requires Gradle Y+". Bump both.
-- **JDK 11 in CI runner, JDK 17 expected** — set `JAVA_HOME` correctly or use `actions/setup-java@v4` with `java-version: '17'`.
+- **JDK 11 in CI runner, JDK 17 expected** — set `JAVA_HOME` correctly or use `actions/setup-java@v5` with `java-version: '17'`.
 - **Compose BOM and individual Compose artifacts pinned independently** — the BOM resolves Compose-Material3 / Compose-UI versions; don't pin those separately or you'll fight the BOM. Pin only the BOM in `[versions]`.
 - **AGP 8.x release notes treated as the source of truth, but a third-party plugin is incompatible** — convention plugins that load AGP types (`com.android.build.gradle.LibraryExtension`) must compile against the same AGP version the project uses. If a `build-logic/convention` module fails to build, check its `compileOnly(libs.android.gradle.plugin)` version.
 

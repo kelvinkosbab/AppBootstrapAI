@@ -150,7 +150,7 @@ jobs:
   test:
     runs-on: macos-26
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Check module graph
         run: |
           swift package dump-package --package-path MyAppPackages > pkg.json

@@ -98,7 +98,7 @@ jobs:
           - "generic/platform=watchOS"
           - "generic/platform=tvOS"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: sudo xcode-select -s /Applications/Xcode_${{ matrix.xcode }}.app
       - name: Build and test
         run: |
@@ -110,14 +110,14 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.2
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: swift test --parallel
 
   api-breakage:
     if: github.event_name == 'pull_request'
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { fetch-depth: 0 }
       - name: Diagnose API breaking changes
         run: |
@@ -127,7 +127,7 @@ jobs:
   docs:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: swift package generate-documentation --target MyLib --warnings-as-errors
 ```
 

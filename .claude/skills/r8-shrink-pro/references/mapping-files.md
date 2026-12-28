@@ -184,7 +184,7 @@ In your release CI workflow:
   run: ./gradlew uploadCrashlyticsMappingFileRelease
 
 - name: Archive mapping.txt as build artifact
-  uses: actions/upload-artifact@v4
+  uses: actions/upload-artifact@v6
   with:
     name: mapping-${{ github.ref_name }}
     path: app/build/outputs/mapping/release/mapping.txt

@@ -72,7 +72,7 @@ file_category() {
             echo "performance" ;;
         apple-library-authoring.md|swift-library-pro|android-library-authoring.md|android-library-pro)
             echo "library" ;;
-        github-actions.md|github-workflow-pro)
+        github-actions.md|github-workflow-pro|github-actions-pro|github-ci-ops-pro)
             echo "github" ;;
         apple-objc-best-practices.md)
             echo "objc-gated" ;;
@@ -168,9 +168,9 @@ should_install_skill() {
             # Cross-platform skill — needs both platforms in scope.
             [[ "$PLATFORM" == "both" ]] && is_in_features "$name"
             ;;
-        store-compliance-pro|motion-design-pro|linting-pro|localization-pro|beta-deployment-pro|flaky-tests-pro|github-workflow-pro)
+        store-compliance-pro|motion-design-pro|linting-pro|localization-pro|beta-deployment-pro|flaky-tests-pro|github-workflow-pro|github-actions-pro|github-ci-ops-pro)
             # Skills for either platform (store submission, motion design, linting,
-            # localization, beta deployment, flaky tests, GitHub workflow). Like
+            # localization, beta deployment, flaky tests, GitHub workflow and CI). Like
             # every skill, they need Swift or Android in scope (ObjC-only installs
             # ship no skills).
             { [[ "$PLATFORM" != "apple" ]] || [[ "$APPLE_LANG" != "objc" ]]; } && is_in_features "$name"
@@ -194,7 +194,7 @@ should_install_skill() {
 # that apply to Android work (Android-only plus the cross-platform ones).
 should_install_studio_skill() {
     case "$1" in
-        android-*|xml-to-compose-*|r8-shrink-*|cross-platform-*|store-compliance-pro|motion-design-pro|linting-pro|localization-pro|beta-deployment-pro|flaky-tests-pro|github-workflow-pro)
+        android-*|xml-to-compose-*|r8-shrink-*|cross-platform-*|store-compliance-pro|motion-design-pro|linting-pro|localization-pro|beta-deployment-pro|flaky-tests-pro|github-workflow-pro|github-actions-pro|github-ci-ops-pro)
             should_install_skill "$1" ;;
         *) return 1 ;;
     esac

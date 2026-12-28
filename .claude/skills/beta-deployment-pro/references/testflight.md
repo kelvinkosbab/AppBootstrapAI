@@ -248,7 +248,7 @@ jobs:
   testflight:
     runs-on: macos-26           # Apple silicon + macOS Tahoe; Xcode 27 needs both
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1

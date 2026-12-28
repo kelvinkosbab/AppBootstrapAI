@@ -10,6 +10,20 @@ The `1.0.0` section reconstructs the bundle's capabilities from pre-tag history.
 
 ### Added
 
+- **GitHub Actions CI skills** (`github` category, either platform).
+  `github-actions-pro` writes, audits, and hardens workflows: Apple CI (SPM
+  tests on Linux, pinned Xcode and simulators) and Android CI (setup-gradle,
+  KVM emulators), token scopes, SHA pinning, script injection, privileged
+  triggers, checks that can never fail, a required-check gate job, bot PRs
+  that get no CI, Node 24 and other migrations, and reusable workflows.
+  `github-ci-ops-pro` runs CI day to day: reruns, dispatches, debug logs,
+  stopped workflows, minutes and cache cost, secrets and environments,
+  Actions settings, GitHub App tokens, runners, and incident response.
+  `audit --topic github` adds `gh-workflow-swallowed-failure`,
+  `gh-action-old-runtime`, `gh-workflow-eol-node`,
+  `gh-workflow-deprecated-command`, `gh-workflow-macos-latest`, and
+  `gh-workflow-bot-pr-no-ci`. Bundled workflow examples move to the Node 24
+  majors of the first-party actions.
 - **`apple-modern-swift.md`** (`core`): replacement tables for the out-of-date
   Swift and SwiftUI API agents reach for (`ObservableObject`, `NavigationView`,
   `foregroundColor`, `onAppear { Task }`, one-parameter `onChange`,
