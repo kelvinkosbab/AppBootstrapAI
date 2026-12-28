@@ -42,6 +42,11 @@ RULE_MAX_BYTES = 12 * 1024
 # Rules not yet split, each capped at its size when the budget landed
 # (rounded up to the next KB) so it can shrink but not grow.
 # Remove an entry once the rule fits under RULE_MAX_BYTES.
+# Every rule whose paths: match a plain Swift file loads together whenever one
+# is open (worst case: every feature and --platform both). Keep the total in
+# check; scope UI- or layer-specific rules to matching file names instead.
+SWIFT_SAMPLE_PATH = "MyAppPackages/Checkout/Sources/Checkout/OrderTotals.swift"
+SWIFT_LOAD_MAX_BYTES = 76 * 1024
 OVERSIZED_RULES = {
     "apple-objc-accessibility-best-practices.md": 17 * 1024,
 }
@@ -129,6 +134,66 @@ def size_errors(path: Path) -> list[str]:
     return []
 
 
+def expand_braces(pattern: str) -> list[str]:
+    """'a{b,c}d' -> ['abd', 'acd'] (nested groups supported)."""
+    start = pattern.find("{")
+    if start < 0:
+        return [pattern]
+    depth = 0
+    for i in range(start, len(pattern)):
+        if pattern[i] == "{":
+            depth += 1
+        elif pattern[i] == "}":
+            depth -= 1
+            if depth == 0:
+                end = i
+                break
+    else:
+        return [pattern]
+    head, body, tail = pattern[:start], pattern[start + 1:end], pattern[end + 1:]
+    return [x for option in split_top_level_commas(body) for x in expand_braces(head + option + tail)]
+
+
+def glob_matches(pattern: str, path: str) -> bool:
+    """Claude Code-style glob match: ** spans directories, * stays within one."""
+    for expanded in expand_braces(pattern):
+        regex = ""
+        i = 0
+        while i < len(expanded):
+            if expanded.startswith("**/", i):
+                regex += "(?:.*/)?"
+                i += 3
+            elif expanded.startswith("**", i):
+                regex += ".*"
+                i += 2
+            elif expanded[i] == "*":
+                regex += "[^/]*"
+                i += 1
+            elif expanded[i] == "?":
+                regex += "[^/]"
+                i += 1
+            else:
+                regex += re.escape(expanded[i])
+                i += 1
+        if re.fullmatch(regex, path):
+            return True
+    return False
+
+
+def swift_load_bytes() -> tuple[int, list[str]]:
+    """Total size of the rules that load for an ordinary Swift file."""
+    total, names = 0, []
+    for path_str in sorted(glob.glob(str(RULES_DIR / "*.md"))):
+        path = Path(path_str)
+        fm = split_frontmatter(path.read_text(encoding="utf-8")) or ""
+        block = re.search(r"^paths:\s*\n((?:\s+-\s+.*\n?)+)", fm, re.MULTILINE)
+        paths = re.findall(r'^\s+-\s+"(.*)"\s*$', block.group(1), re.MULTILINE) if block else []
+        if any(glob_matches(p, SWIFT_SAMPLE_PATH) for p in paths):
+            total += path.stat().st_size
+            names.append(path.name)
+    return total, names
+
+
 def main() -> int:
     errors: list[str] = []
     rule_count = 0
@@ -180,6 +245,13 @@ def main() -> int:
 
     for name in sorted(set(OVERSIZED_RULES) - {Path(p).name for p in glob.glob(str(RULES_DIR / "*.md"))}):
         errors.append(f"OVERSIZED_RULES names missing rule '{name}'")
+
+    swift_total, swift_rules = swift_load_bytes()
+    if swift_total > SWIFT_LOAD_MAX_BYTES:
+        errors.append(
+            f"{len(swift_rules)} rules ({swift_total} bytes) load for an ordinary Swift file, over the "
+            f"{SWIFT_LOAD_MAX_BYTES}-byte budget; scope a rule's paths: or move detail into a skill"
+        )
 
     # Every rule and skill an audit topic names must exist.
     topics = json.loads((REPO_ROOT / "lib" / "topics.json").read_text(encoding="utf-8"))

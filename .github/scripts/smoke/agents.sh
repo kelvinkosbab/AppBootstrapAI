@@ -100,7 +100,7 @@ bold "==> --agents gemini,codex: short index with musts; every entry exists unde
 t="$(mktemp -d)"
 "$INSTALL" "$t" --platform apple --features all --agents gemini,codex > /dev/null
 if [[ "$(wc -c < "$t/GEMINI.md")" -lt 40000 && "$(wc -c < "$t/AGENTS.md")" -lt 40000 ]] \
-    && grep -q '^  - Never use `@unchecked Sendable`; redesign instead.$' "$t/GEMINI.md" \
+    && grep -q '^  - Never use `@unchecked Sendable`; use an actor, a `Sendable` value type, or `Mutex` instead.$' "$t/GEMINI.md" \
     && [[ ! -d "$t/.claude/skills" ]] \
     && python3 -c "
 import re, sys, os

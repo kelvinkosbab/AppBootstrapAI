@@ -1,8 +1,9 @@
 ---
 description: Apple data layer and the repository pattern — protocol-based repositories returning Sendable domain models, actor or Sendable implementations under Swift 6, local store as the single source of truth with AsyncSequence observation, DTO/persistence/domain mapping, typed errors, in-flight dedup, injection at the composition root, and in-memory fakes for tests
-globs: "**/*.swift"
+globs: "**/*{Repository,Repositories,Store,DataSource,Service,Client,DTO,Mapper,Cache,Persistence,Fake,Mock}*.swift,**/{Data,Domain,Persistence,Networking}/**/*.swift"
 paths:
-  - "**/*.swift"
+  - "**/*{Repository,Repositories,Store,DataSource,Service,Client,DTO,Mapper,Cache,Persistence,Fake,Mock}*.swift"
+  - "**/{Data,Domain,Persistence,Networking}/**/*.swift"
 must:
   - "Protocol in a domain module; implementation is an `actor` or stateless `Sendable` class, never `@MainActor`."
   - "Only `Sendable` domain values cross the boundary, never `NSManagedObject` or `@Model`."

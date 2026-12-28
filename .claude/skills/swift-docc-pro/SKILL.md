@@ -90,3 +90,4 @@ End of example.
 - `references/symbol-linking.md` — Double-backtick symbol references, cross-module linking, member references.
 - `references/code-examples.md` — Code blocks in doc comments, language hints, runnable examples.
 - `references/topics.md` — `## Topics` sections, grouping related symbols, top-level overviews.
+- `references/documentation-strategy.md` — The long form of the `apple-documentation-strategy.md` rule: what to document and skip, deprecation, Articles vs comments, snippets, pitfalls.

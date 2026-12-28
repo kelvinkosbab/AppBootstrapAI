@@ -68,3 +68,4 @@ End of example.
 - `references/voiceover.md` — the VoiceOver surface: label/trait/value audit, element merging, rotor + custom actions, focus management, modern announcements.
 - `references/bluetooth-input.md` — Full Keyboard Access, Switch Control, and braille displays: reachability, scan order, label quality for braille cells.
 - `references/visual.md` — contrast ratios and how to check them, Dynamic Type breakpoints, color-independence, Reduce Motion, Smart Invert.
+- `references/best-practices.md` — The long form of the `apple-accessibility-best-practices.md` rule, with code patterns: labels, headers, actions, Dynamic Type, focus, announcements, audio, contrast, streaming AI text.

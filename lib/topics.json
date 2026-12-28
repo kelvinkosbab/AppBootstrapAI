@@ -14,7 +14,7 @@
   "architecture": {
     "description": "Module graph, layering, view models, and the data layer: local SPM package or Gradle modules, MVVM, repositories.",
     "rules": {
-      "apple": ["apple-modular-architecture.md", "apple-swiftui-mvvm.md", "apple-repository-pattern.md", "apple-spm-package-conventions.md"],
+      "apple": ["apple-modular-architecture.md", "apple-swiftui-mvvm.md", "apple-repository-pattern.md", "apple-spm-package-conventions.md", "apple-swift-macros.md"],
       "android": ["android-modular-architecture.md", "android-mvvm-architecture.md", "android-repository-pattern.md", "android-gradle-conventions.md"]
     },
     "skills": {
@@ -36,7 +36,7 @@
   "ui": {
     "description": "Views and composables, design system, icons, and adaptive layout: SwiftUI, Jetpack Compose, tokens, large screens.",
     "rules": {
-      "apple": ["apple-swiftui-mvvm.md", "apple-design-system.md", "apple-iconography.md", "apple-adaptive-layout.md", "apple-mac-touch.md"],
+      "apple": ["apple-modern-swift.md", "apple-swiftui-mvvm.md", "apple-design-system.md", "apple-iconography.md", "apple-adaptive-layout.md", "apple-mac-touch.md"],
       "android": ["android-compose-best-practices.md", "android-design-system.md", "android-iconography.md", "android-large-screen-best-practices.md"]
     },
     "skills": {

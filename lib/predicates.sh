@@ -26,7 +26,7 @@
 # --apple-language, not --features.
 file_category() {
     case "$1" in
-        project-documentation.md|concise-comments-and-commits.md|ai-steering-files.md|cross-platform-development.md|cross-platform-parity-pro)
+        project-documentation.md|concise-comments-and-commits.md|ai-steering-files.md|cross-platform-development.md|cross-platform-parity-pro|apple-modern-swift.md)
             echo "core" ;;
         apple-swift6-strict-concurrency.md|swift-concurrency-pro|android-coroutines-best-practices.md|android-coroutines-pro)
             echo "concurrency" ;;
@@ -38,7 +38,7 @@ file_category() {
             echo "docs" ;;
         swift-error-handling-pro)
             echo "error-handling" ;;
-        apple-spm-package-conventions.md|apple-modular-architecture.md|swift-package-pro|swift-modularization-pro|android-gradle-conventions.md|android-project-rules.md|android-gradle-architecture-pro|android-modular-architecture.md|android-modularization-pro)
+        apple-spm-package-conventions.md|apple-swift-macros.md|apple-modular-architecture.md|swift-package-pro|swift-modularization-pro|android-gradle-conventions.md|android-project-rules.md|android-gradle-architecture-pro|android-modular-architecture.md|android-modularization-pro)
             echo "packaging" ;;
         swift-logging-pro|apple-logging-strategy.md|android-logging-strategy.md)
             echo "logging" ;;

@@ -1,8 +1,9 @@
 ---
 description: MVVM ownership and view-model conventions for SwiftUI views
-globs: "**/*.swift"
+globs: "**/*{View,Views,Screen,Scene,Model,Models,Form,Sheet,Row,Cell}*.swift,**/{Views,UI,Features}/**/*.swift"
 paths:
-  - "**/*.swift"
+  - "**/*{View,Views,Screen,Scene,Model,Models,Form,Sheet,Row,Cell}*.swift"
+  - "**/{Views,UI,Features}/**/*.swift"
 must:
   - "View models are `@MainActor @Observable final class`, with dependencies passed at init."
   - "View models never hold `@Environment` or `Binding`; pass environment values into methods."
