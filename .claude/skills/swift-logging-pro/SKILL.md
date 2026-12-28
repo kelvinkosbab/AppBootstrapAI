@@ -87,3 +87,4 @@ End of example.
 - `references/os-logger.md` — `os.Logger` basics, subsystem/category conventions, instance creation patterns.
 - `references/privacy.md` — `.public`, `.private`, `.sensitive` markers, redaction, what never to log.
 - `references/log-levels.md` — `.debug`, `.info`, `.notice`, `.error`, `.fault` semantics, performance impact.
+- `references/logging-strategy.md` — The long form of the `apple-logging-strategy.md` rule: examples, level table, signposts, retrieving logs, pitfalls.

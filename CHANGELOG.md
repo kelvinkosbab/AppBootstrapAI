@@ -24,6 +24,22 @@ The `1.0.0` section reconstructs the bundle's capabilities from pre-tag history.
   `gh-workflow-deprecated-command`, `gh-workflow-macos-latest`, and
   `gh-workflow-bot-pr-no-ci`. Bundled workflow examples move to the Node 24
   majors of the first-party actions.
+- **`apple-modern-swift.md`** (`core`): replacement tables for the out-of-date
+  Swift and SwiftUI API agents reach for (`ObservableObject`, `NavigationView`,
+  `foregroundColor`, `onAppear { Task }`, one-parameter `onChange`,
+  `DateFormatter`, FileManager directory lookups) plus always-on error
+  handling (no `try!` or force unwrap outside tests, no silent `try?`, typed
+  throws for closed domain errors). `install.sh audit` adds
+  `swift-observable-object`, `swift-navigation-view`,
+  `swift-soft-deprecated-modifier`, and `swift-onappear-task`.
+- **`apple-swift-macros.md`** (`packaging`) and `swift-package-pro`'s
+  `references/macros.md`: when a macro is worth writing, the three-target
+  layout, keeping swift-syntax prebuilts on (only `.macro` targets and tests
+  depend on it), swift-syntax version ranges, declared names, diagnostics with
+  fix-its, expansion tests with Swift Testing, and build-time trust.
+- `validate-frontmatter.py` caps the total size of rules that load for an
+  ordinary Swift file (`SWIFT_LOAD_MAX_BYTES`).
+
 - **`github` feature category** (in `recommended`, either platform). The
   `github-workflow-pro` skill opens and updates pull requests with the repo's
   template, linked issues, the requesting user as assignee, reviewers, and
@@ -88,6 +104,23 @@ The `1.0.0` section reconstructs the bundle's capabilities from pre-tag history.
   `android-countries.md`.
 
 ### Changed
+
+- **`apple-swift6-strict-concurrency.md` rewritten for Swift 6.2+**: explains
+  `NonisolatedNonsendingByDefault` (a `nonisolated async` function runs on the
+  caller's actor; use `@concurrent`), default MainActor isolation, actors and
+  `Mutex` instead of `@MainActor` service classes, reentrancy, and structured
+  concurrency. Removes KozBon-specific advice and the `[weak self]`-in-`Task`
+  line that contradicted `apple-memory-management.md`.
+- **Swift rules load about 40% less context.** The logging, documentation,
+  accessibility, iconography, design-system, and motion rules are now
+  checklists, with their long form moved to skill references. The design
+  system, iconography, motion, and SwiftUI MVVM rules load only for view-layer
+  files, and the repository-pattern rule only for data-layer files. With
+  `--features all --platform both`, an ordinary Swift file now loads about
+  74 KB of rules instead of about 130 KB.
+- `apple-logging-strategy.md` no longer claims `.debug` messages exist only in
+  debug builds; `apple-documentation-strategy.md` no longer claims DocC
+  compiles inline samples (use snippets).
 
 - `android-mcp-server` recipe notes that Gemini in Android Studio can't load
   stdio MCP servers (HTTP and SSE only).

@@ -50,6 +50,7 @@ This repo is **not** a Swift package. It is a collection of `.claude/` assets in
 │   ├── apple-mac-touch.md                         # Apple: touchscreen Mac / Sidecar touch (macos-gated)
 │   ├── apple-memory-management.md                 # Apple: retain cycles, image decode size, jetsam
 │   ├── apple-motion-design.md                     # Apple: motion tokens, springs, Reduce Motion, Lottie
+│   ├── apple-modern-swift.md                      # Apple: current Swift/SwiftUI API + error handling
 │   ├── apple-modular-architecture.md              # Apple: thin app shell + fat local SPM package
 │   ├── apple-objc-accessibility-best-practices.md # Apple: UIKit a11y in Objective-C
 │   ├── apple-objc-best-practices.md               # Apple: Modern Objective-C
@@ -57,6 +58,7 @@ This repo is **not** a Swift package. It is a collection of `.claude/` assets in
 │   ├── apple-repository-pattern.md                # Apple: data layer / repositories (opt-in)
 │   ├── apple-spm-package-conventions.md           # Apple: Package.swift authoring
 │   ├── apple-storage-management.md                # Apple: directories, backup, Keychain, free space
+│   ├── apple-swift-macros.md                      # Apple: writing and depending on Swift macros
 │   ├── apple-swift6-strict-concurrency.md         # Apple: Swift 6.4 strict concurrency
 │   ├── apple-swiftui-mvvm.md                      # Apple: SwiftUI MVVM conventions
 │   ├── apple-testflight-deployment.md             # Apple: TestFlight, ASC API, signing, CI
@@ -273,14 +275,21 @@ Procedures (PR bodies, review replies, failed-check triage, issues, releases, re
 
 The rules in `.claude/rules/` are loaded automatically for every Swift file in the target repo. They encode:
 
-### Swift 6.4 strict concurrency (`apple-swift6-strict-concurrency.md`)
+### Swift 6 strict concurrency (`apple-swift6-strict-concurrency.md`)
 
-- Strict concurrency is a compile error, not a warning.
-- Prefer `@MainActor` at the **type** level over per-method annotations.
-- Never use `@unchecked Sendable` — redesign instead.
-- Avoid `DispatchQueue.main.async`; prefer structured concurrency.
-- Avoid global mutable `static var` state.
-- ObjC delegate conformances use `@preconcurrency`, not `nonisolated` methods.
+- Strict concurrency is a compile error, not a warning; language mode `.v6` on the 6.4 toolchain.
+- Know the module's settings: with `NonisolatedNonsendingByDefault`, a `nonisolated async` function runs on the caller's actor, so CPU or blocking work is `@concurrent`; under `.defaultIsolation(MainActor.self)`, don't add redundant `@MainActor`.
+- State goes where it belongs: `@MainActor @Observable` view models, actors for shared mutable state off the main actor, `Mutex` for small synchronous state, `Sendable` values across boundaries. Never `@unchecked Sendable`.
+- Structured over unstructured: `async let` and task groups, no `Task.detached`, `DispatchQueue.main.async`, or global mutable `static var`.
+- Re-check actor state after every `await` (reentrancy); ObjC delegate conformances use `@preconcurrency`.
+
+### Modern Swift and SwiftUI API (`apple-modern-swift.md`)
+
+In `core`. Replacement tables for the out-of-date API agents reach for: `@Observable` over `ObservableObject`, `NavigationStack`, `foregroundStyle`, `.task`, two-parameter `onChange`, `@Entry`, `FormatStyle`, `URL.documentsDirectory`, `async` APIs over completion handlers. Errors: no `try!` or force unwrap outside tests, no `try?` that drops an error that matters, typed throws for closed domain error sets. `install.sh audit` flags `ObservableObject`, `NavigationView`, soft-deprecated modifiers, and `Task` in `onAppear`.
+
+### Swift macros (`apple-swift-macros.md`)
+
+In `recommended` (packaging). Fires on `Package.swift` and macro sources. Swift 6.2+ downloads a prebuilt swift-syntax for macro targets, so macros no longer cost minutes of build time, as long as only `.macro` targets and their tests depend on swift-syntax. Covers when a macro beats a function or property wrapper, the three-target layout, swift-syntax versions, declared names, diagnostics with fix-its instead of traps, expansion tests with Swift Testing, and build-time trust. `swift-package-pro` reviews with `references/macros.md`.
 
 ### SwiftUI MVVM conventions (`apple-swiftui-mvvm.md`)
 
@@ -528,7 +537,7 @@ In `recommended`. Always-on steering that complements the `swift-logging-pro` sk
 - **`Logger` (os.Logger), never `print` / `NSLog`** in shipping code. `print` is unstructured/unfilterable/no-privacy; acceptable only in tests/scripts/CLIs.
 - **Subsystem = reverse-DNS bundle id (app-wide constant); category per area** (`Networking`, `Auth`). One `Logger` per category, held as a `static let`.
 - **Privacy markers — the part people get wrong.** Interpolated values are `<private>` by default; mark `.public` for non-sensitive values you need to see, `.private(mask: .hash)` to correlate without exposing. Never mark secrets/PII `.public`.
-- **Levels** — `.debug` (free in release, not persisted) / `.info` / `.notice` (default, persisted) / `.error` / `.fault`. Match level to severity; reserve `.error`/`.fault` for real problems.
+- **Levels** — `.debug` (cheap, not stored unless enabled) / `.info` / `.notice` (default, persisted) / `.error` / `.fault`. Match level to severity; reserve `.error`/`.fault` for real problems.
 - **Lazy `@autoclosure` interpolation** — interpolate directly in the call (don't pre-build the string); no manual level guards needed. Signposts (`OSSignposter`) for Instruments timing.
 - **Never log** secrets, tokens, PII beyond a hashed correlation ID, or whole request/response bodies. Retrieve via Console / `log` CLI / in-app `OSLogStore`.
 
@@ -785,7 +794,7 @@ Short intro: why this rule exists.
 
 Keep rules **prescriptive, not descriptive**. "Use `@MainActor` at the type level" is actionable; "Think about isolation" is not.
 
-Keep each rule under 12 KB (`validate-frontmatter.py` enforces it): a rule loads every time a matching file is open. When a topic needs more, keep the rule as a checklist and move the full text into the matching skill's `references/`, as `apple-adaptive-layout.md` does.
+Keep each rule under 12 KB (`validate-frontmatter.py` enforces it): a rule loads every time a matching file is open. Every rule that matches a plain `.swift` file loads at once, so `validate-frontmatter.py` also caps that total (`SWIFT_LOAD_MAX_BYTES`); scope view-layer or data-layer rules to matching file names (as `apple-design-system.md` and `apple-repository-pattern.md` do) rather than `**/*.swift`. When a topic needs more, keep the rule as a checklist and move the full text into the matching skill's `references/`, as `apple-adaptive-layout.md` does.
 
 After adding, renaming, or re-describing a rule or skill, run `python3 .github/scripts/generate-catalog.py` to refresh `docs/catalog.md` (the README links it for the full list and counts). CI fails when the catalog is stale.
 

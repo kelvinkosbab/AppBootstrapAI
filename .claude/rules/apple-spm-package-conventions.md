@@ -26,7 +26,7 @@ The must-follow rules for a manifest. Examples, rationale, and edge cases live i
 ## Swift settings
 
 - **Pin `.swiftLanguageMode(.v6)`** in one `sharedSwiftSettings` used by every source and test target. `.v5` only with a dated migration plan, as a commented per-target override.
-- **Opt into upcoming features deliberately**: `InternalImportsByDefault` (then `public import` only for types in your public API), `ExistentialAny` as its own migration. Don't mix `enableExperimentalFeature` and `enableUpcomingFeature` for one feature.
+- **Opt into upcoming features deliberately**: `InternalImportsByDefault` (then `public import` only for types in your public API), `ExistentialAny` as its own migration. App packages also enable `NonisolatedNonsendingByDefault` and `InferIsolatedConformances`, which change where `async` code runs (see `apple-swift6-strict-concurrency.md`). Don't mix `enableExperimentalFeature` and `enableUpcomingFeature` for one feature.
 - **No `.unsafeFlags` in a published library** (use `.treatAllWarnings(as: .error)` at tools 6.2 instead of `-warnings-as-errors`), and no `-ld_classic` anywhere (removed in Xcode 27).
 - **App packages at tools 6.2: UI and feature modules get `.defaultIsolation(MainActor.self)`**; Core, data, and published libraries stay nonisolated (`scaffold-spm-package.sh --main-actor all`).
 - Use `.when(platforms:)` / `.when(configuration:)` only for settings that genuinely vary.
@@ -47,3 +47,4 @@ The must-follow rules for a manifest. Examples, rationale, and edge cases live i
 
 - Every module has a test target; UI tests stay in the Xcode project.
 - Build-tool plugins (SwiftLint) attach per target and are version-pinned like any dependency.
+- **Macros** live in their own `.macro` target, and only it and its tests depend on swift-syntax, so prebuilts stay on (`apple-swift-macros.md`).
