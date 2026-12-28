@@ -757,9 +757,24 @@ def _library_checks(target, platforms, add) -> None:
                 "Move it to `lint { targetSdk = … }` and `testOptions { targetSdk = … }`.", rel)
 
 
-# --- GitHub checks (github-actions.md, github-workflow-pro) -------------------
+# --- GitHub checks (github-actions.md, github-actions-pro, github-workflow-pro) -
 
 _GH_RULE, _GH_SKILL = "github-actions.md", "github-workflow-pro"
+_GHA_SKILL = "github-actions-pro"
+# First Node 24 major of each first-party action; older majors were built for Node 20 or earlier,
+# which GitHub-hosted runners dropped on 2026-09-23.
+_NODE24_MAJORS = {
+    "actions/checkout": 5, "actions/cache": 5, "actions/setup-java": 5, "actions/setup-node": 5,
+    "actions/setup-python": 6, "actions/upload-artifact": 6, "actions/download-artifact": 6,
+    "actions/github-script": 8,
+}
+_SWALLOWED = re.compile(r"\|\|\s*(true|:|exit\s+0)\b|;\s*exit\s+0\s*$")
+_CONTINUE_ON_ERROR = re.compile(r"^\s*-?\s*continue-on-error:\s*true\b")
+_EOL_NODE = re.compile(r"^\s*-?\s*node-version:\s*['\"]?v?(\d+)(?:\.\d+|\.x)*['\"]?\s*(#.*)?$")
+_DEPRECATED_CMD = re.compile(r"::(set-output|save-state|set-env|add-path)\b")
+_BOT_PR = re.compile(r"peter-evans/create-pull-request|\bgh\s+pr\s+create\b")
+_BOT_TOKEN = re.compile(r"create-github-app-token|secrets\.(?!GITHUB_TOKEN\b)\w*(PAT|TOKEN|APP|KEY)\w*")
+_MACOS_LATEST = re.compile(r"^\s*-?\s*runs-on:.*\bmacos-latest\b")
 _USES = re.compile(r"^\s*-?\s*uses:\s*['\"]?([^\s'\"#]+)")
 _SHA_REF = re.compile(r"@[0-9a-f]{40}$")
 _FIRST_PARTY = ("actions/", "github/")
@@ -795,27 +810,59 @@ def _github_checks(target, add) -> None:
                 if not (ref.startswith(("./", "docker://")) or ref.startswith(_FIRST_PARTY)
                         or "@" not in ref or _SHA_REF.search(ref)):
                     add("gh-action-unpinned", "Third-party action not pinned to a commit SHA", "medium",
-                        _GH_RULE, _GH_SKILL,
+                        _GH_RULE, _GHA_SKILL,
                         "Pin to the full 40-character SHA with the version in a comment; let Dependabot update it.",
                         f"{rel}:{n}")
+                name, _, version = ref.partition("@")
+                floor = _NODE24_MAJORS.get(name)
+                vm = re.match(r"v?(\d+)", version)
+                if floor and vm and int(vm.group(1)) < floor:
+                    add("gh-action-old-runtime", "First-party action predates its Node 24 release", "low",
+                        _GH_RULE, _GHA_SKILL,
+                        "Move to the Node 24 major (checkout/cache/setup-java/setup-node v5, setup-python v6, "
+                        "upload/download-artifact v6, github-script v8) via Dependabot or by hand.",
+                        f"{rel}:{n}")
+            if _CONTINUE_ON_ERROR.match(line) or (_SWALLOWED.search(line) and not line.lstrip().startswith(
+                    ("- if:", "if:"))):
+                add("gh-workflow-swallowed-failure", "Step or job may never fail (continue-on-error, `|| true`)",
+                    "medium", _GH_RULE, _GHA_SKILL,
+                    "Remove it so the check fails on broken code, or assert the expected result in a later line; keep advisory jobs out of required checks.",
+                    f"{rel}:{n}")
+            em = _EOL_NODE.match(line)
+            if em and int(em.group(1)) <= 20:
+                add("gh-workflow-eol-node", "CI builds on an end-of-life Node.js version", "low",
+                    _GH_RULE, _GHA_SKILL,
+                    "Use the active LTS, or `node-version-file: .nvmrc`.", f"{rel}:{n}")
+            if _DEPRECATED_CMD.search(line):
+                add("gh-workflow-deprecated-command", "Deprecated workflow command (::set-output and friends)",
+                    "low", _GH_RULE, _GHA_SKILL,
+                    "Write to $GITHUB_OUTPUT, $GITHUB_STATE, $GITHUB_ENV, or $GITHUB_PATH instead.", f"{rel}:{n}")
+            if _MACOS_LATEST.match(line):
+                add("gh-workflow-macos-latest", "macOS job on `macos-latest` (image and default Xcode move)",
+                    "low", _GH_RULE, _GHA_SKILL,
+                    "Pin the image (`macos-15`) and select Xcode explicitly.", f"{rel}:{n}")
             if _UNTRUSTED_EXPR.search(line) and not re.match(r"^\s*-?\s*if:", line) \
                     and not (_ASSIGNMENT.match(line) and not re.match(r"^\s*-?\s*run:", line)):
                 add("gh-workflow-script-injection", "Untrusted event text interpolated into a script", "high",
-                    _GH_RULE, _GH_SKILL,
+                    _GH_RULE, _GHA_SKILL,
                     "Pass the value through `env:` and reference \"$VAR\" in the script.", f"{rel}:{n}")
         body = "\n".join(l for _, l in code)
         if not re.search(r"^\s*permissions:", body, re.M):
             add("gh-workflow-no-permissions", "Workflow doesn't set token permissions", "medium",
-                _GH_RULE, _GH_SKILL,
+                _GH_RULE, _GHA_SKILL,
                 "Add top-level `permissions: contents: read` and grant more only to the jobs that need it.", rel)
         if re.search(r"\bpull_request_target\b|\bworkflow_run\b", body) and _PR_HEAD_CHECKOUT.search(body):
             add("gh-workflow-untrusted-checkout", "pull_request_target / workflow_run job checks out PR code",
-                "high", _GH_RULE, _GH_SKILL,
+                "high", _GH_RULE, _GHA_SKILL,
                 "Build PR code under `pull_request`; keep privileged triggers to labeling or commenting.", rel)
         if re.search(r"^\s*runs-on:", body, re.M) and "timeout-minutes" not in body:
             add("gh-workflow-no-timeout", "Workflow jobs have no timeout-minutes (default is 6 hours)", "low",
-                _GH_RULE, _GH_SKILL,
+                _GH_RULE, _GHA_SKILL,
                 "Set `timeout-minutes` on every job, especially macOS ones.", rel)
+        if _BOT_PR.search(body) and not _BOT_TOKEN.search(body):
+            add("gh-workflow-bot-pr-no-ci", "Workflow opens PRs with GITHUB_TOKEN, so they get no CI", "low",
+                _GH_RULE, _GHA_SKILL,
+                "Create the PR with a GitHub App token (actions/create-github-app-token) so CI runs on it.", rel)
 
     def exists(*names):
         return any(os.path.isfile(os.path.join(target, n)) for n in names)

@@ -365,7 +365,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: gradle/actions/setup-gradle@0123456789abcdef0123456789abcdef01234567 # v4
       - uses: ./.github/actions/setup
       - if: ${{ github.event.pull_request.title != '' }}
@@ -385,7 +385,7 @@ jobs:
         self.assertEqual(set(found), {
             "gh-action-unpinned", "gh-workflow-script-injection", "gh-workflow-no-permissions",
             "gh-workflow-untrusted-checkout", "gh-workflow-no-timeout",
-            "gh-no-pr-template", "gh-no-dependency-updates"})
+            "gh-no-pr-template", "gh-no-dependency-updates", "gh-action-old-runtime"})
         self.assertEqual(found["gh-action-unpinned"].locations, [".github/workflows/ci.yml:10"])
         self.assertEqual(found["gh-workflow-script-injection"].locations, [".github/workflows/ci.yml:11"])
 
@@ -400,6 +400,48 @@ jobs:
         write(self.root, ".github/PULL_REQUEST_TEMPLATE/default.md", "## Why\n")
         write(self.root, ".github/dependabot.yml", "version: 2\nupdates:\n  - package-ecosystem: swift\n")
         self.assertEqual(set(self.run_checks()), {"gh-dependabot-no-actions"})
+
+    CI_DEBT = """name: Nightly
+on: [schedule]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  regen:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 18
+      - run: ./scripts/check-dirty.sh || true
+      - run: echo "::set-output name=changed::yes"
+      - continue-on-error: true
+        run: npm test
+      - uses: peter-evans/create-pull-request@0123456789abcdef0123456789abcdef01234567 # v7
+"""
+
+    def test_ci_debt(self):
+        write(self.root, ".github/workflows/nightly.yml", self.CI_DEBT)
+        write(self.root, ".github/pull_request_template.md", "## Why\n")
+        write(self.root, ".github/dependabot.yml", self.DEPENDABOT)
+        found = self.run_checks()
+        self.assertEqual(set(found), {
+            "gh-workflow-macos-latest", "gh-action-old-runtime", "gh-workflow-eol-node",
+            "gh-workflow-swallowed-failure", "gh-workflow-deprecated-command", "gh-workflow-bot-pr-no-ci"})
+        self.assertEqual(found["gh-workflow-swallowed-failure"].locations,
+                         [".github/workflows/nightly.yml:15", ".github/workflows/nightly.yml:17"])
+        self.assertEqual(found["gh-action-old-runtime"].locations, [".github/workflows/nightly.yml:12"])
+        self.assertEqual(found["gh-workflow-bot-pr-no-ci"].skill, "github-actions-pro")
+
+    def test_bot_pr_with_app_token_is_fine(self):
+        fixed = self.CI_DEBT.replace(
+            "      - uses: peter-evans/create-pull-request",
+            "      - uses: actions/create-github-app-token@0123456789abcdef0123456789abcdef01234567 # v2\n"
+            "      - uses: peter-evans/create-pull-request")
+        write(self.root, ".github/workflows/nightly.yml", fixed)
+        self.assertNotIn("gh-workflow-bot-pr-no-ci", self.run_checks())
 
     def test_renovate_counts(self):
         write(self.root, ".github/pull_request_template.md", "## Why\n")

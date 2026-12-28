@@ -1,5 +1,5 @@
 ---
-description: Writing GitHub Actions workflows for Apple and Android apps and libraries — least-privilege tokens, pinned actions, no untrusted input in shell, pull_request_target safety, concurrency and timeouts, pinned Xcode and JDK, SPM and Gradle caching, macOS runner cost, secrets, required checks, and Dependabot for actions
+description: Writing GitHub Actions workflows for Apple and Android apps and libraries — least-privilege tokens, pinned actions, no untrusted input in shell, pull_request_target safety, checks that can actually fail, concurrency and timeouts, Node 24 action runtimes, pinned Xcode and JDK, SPM and Gradle caching, macOS runner cost, secrets, required checks, and Dependabot for actions
 globs: ".github/workflows/*.{yml,yaml},.github/actions/**,.github/dependabot.{yml,yaml}"
 paths:
   - ".github/workflows/*.{yml,yaml}"
@@ -15,7 +15,7 @@ must:
 
 # GitHub Actions Workflows
 
-A workflow runs with a token that can write to the repo and with your signing secrets, on every PR, including ones from strangers. Most incidents come from four habits: broad tokens, unpinned third-party actions, untrusted text in shell, and running fork code with secrets. The rest of this rule keeps Apple and Android CI fast and predictable. The `github-workflow-pro` skill covers triaging failed runs; `beta-deployment-pro` covers release pipelines.
+A workflow runs with a token that can write to the repo and with your signing secrets, on every PR, including ones from strangers. Most incidents come from four habits: broad tokens, unpinned third-party actions, untrusted text in shell, and running fork code with secrets. The rest of this rule keeps Apple and Android CI fast and predictable. The `github-actions-pro` skill writes, audits, and hardens workflows in depth; `github-ci-ops-pro` runs CI day to day (reruns, caches, secrets, runners, cost, incidents); `github-workflow-pro` triages a failed check on a PR; `beta-deployment-pro` covers release pipelines.
 
 ## Security
 
@@ -38,6 +38,7 @@ A workflow runs with a token that can write to the repo and with your signing se
 
 ## Reliability and cost
 
+- **A gate must be able to fail.** No `continue-on-error: true`, `|| true`, or `|| exit 0` on checks; `set -o pipefail` when piping `xcodebuild` or Gradle through `tee` / `xcbeautify`; "is it up to date" scripts end in `git diff --exit-code`. Prove a new gate by breaking it once on a branch.
 - **Timeouts**: the default is 6 hours. Set `timeout-minutes` per job (a hung simulator burns macOS minutes, billed at 10× Linux on private repos).
 - **Concurrency**: cancel superseded PR runs; never cancel release runs midway.
 
@@ -60,7 +61,8 @@ A workflow runs with a token that can write to the repo and with your signing se
 - One workflow per concern (`ci.yml` for PR checks, `release.yml` for tags, `nightly.yml` for slow suites), each with a clear `name:` because required checks are matched by job name. Renaming a job breaks branch protection until it's updated.
 - Trigger PR checks on `pull_request` and pushes to the default branch; don't run the same job on both `push` and `pull_request` for every branch.
 - Shell steps use `set -euo pipefail` (the default `bash` shell already sets `-e`) and quote variables.
-- Events created with the default `GITHUB_TOKEN` don't trigger other workflows. Use a GitHub App token when a workflow must start another (for example, a release PR that needs CI).
+- Events created with the default `GITHUB_TOKEN` don't trigger other workflows. A bot PR opened with it (`create-pull-request`, `gh pr create`) gets no CI; use a GitHub App token (`actions/create-github-app-token`).
+- **Keep runtimes current.** JavaScript actions run on Node 24 since Node 20 left the hosted runners (September 2026): use first-party Node 24 majors (`checkout`/`cache`/`setup-java`/`setup-node` v5+, `upload-artifact`/`download-artifact` v6+). Write outputs to `$GITHUB_OUTPUT`, not `::set-output`.
 - Lint workflows with `actionlint`; `zizmor` checks for the security issues above.
 
 ## Example: Android PR check
@@ -79,14 +81,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { persist-credentials: false }
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@<full-commit-sha> # v4 (third-party: pin the SHA)
+      - uses: gradle/actions/setup-gradle@<full-commit-sha> # v5 (third-party: pin the SHA)
       - run: ./gradlew ktlintCheck detekt lintDebug testDebugUnitTest
 ```
 

@@ -148,7 +148,8 @@
 #                          performance      Instruments / xctrace profiling and hang triage
 #                          github           GitHub workflow: PRs (template, assignee, reviewers,
 #                                           labels), review and failed-check triage, issues,
-#                                           releases, repo setup, secure Actions workflows
+#                                           releases, repo setup, secure Actions workflows,
+#                                           CI operations (runs, caches, secrets, runners)
 #                          persistence      Core Data under Swift 6
 #                          ai               In-app AI models: Apple Foundation Models (iOS 26+)
 #                                           + Android Gemini Nano / ML Kit GenAI / Firebase AI Logic

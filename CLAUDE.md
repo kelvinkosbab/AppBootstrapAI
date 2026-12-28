@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**AppBootstrapAI** is a drop-in bundle of Claude Code skills and AI steering rules for bootstrapping new app projects. Covers Apple platforms (iOS, macOS, tvOS, watchOS, visionOS — Swift 6.4 concurrency, SwiftUI, Swift Testing, Foundation Models, Objective-C) and Android (Kotlin, Jetpack Compose, MVVM, Hilt, coroutines) in one bundle. Skills (deep-dive review agents) ship for both sides — 18 Apple, 11 Android, 10 cross-platform — alongside the always-loaded steering rules.
+**AppBootstrapAI** is a drop-in bundle of Claude Code skills and AI steering rules for bootstrapping new app projects. Covers Apple platforms (iOS, macOS, tvOS, watchOS, visionOS — Swift 6.4 concurrency, SwiftUI, Swift Testing, Foundation Models, Objective-C) and Android (Kotlin, Jetpack Compose, MVVM, Hilt, coroutines) in one bundle. Skills (deep-dive review agents) ship for both sides — 20 Apple, 11 Android, 10 cross-platform — alongside the always-loaded steering rules.
 
 This repo is **not** a Swift package. It is a collection of `.claude/` assets intended to be copied (or referenced) into a target app repository so that Claude Code picks up consistent review, testing, and style guidance across projects.
 
@@ -83,6 +83,8 @@ This repo is **not** a Swift package. It is a collection of `.claude/` assets in
 │   ├── cross-platform-parity-pro/          # Both: port features, audit drift, set up a two-platform repo
 │   ├── flaky-tests-pro/                    # Both: reproduce, classify, fix, and quarantine flaky tests
 │   ├── foundation-models-pro/              # Apple: Foundation Models write/review
+│   ├── github-actions-pro/                 # Both: write, audit, and harden Actions workflows
+│   ├── github-ci-ops-pro/                  # Both: run CI — reruns, caches, secrets, runners, cost, incidents
 │   ├── github-workflow-pro/                # Both: PRs, review + CI triage, issues, releases, repo setup
 │   ├── instruments-profiling-pro/          # Apple: xctrace profiling + hang triage
 │   ├── linting-pro/                        # Both: SwiftLint / ktlint / detekt / Android Lint setup + triage
@@ -236,6 +238,10 @@ Skills auto-trigger when the description matches the task. You can also invoke t
 - "Use `github-workflow-pro` to open a draft PR for this branch, assigned to me, with the template filled in."
 - "Use `github-workflow-pro` to triage the failing checks on PR #42."
 - "Use `github-workflow-pro` to add a PR template, issue forms, CODEOWNERS, and Dependabot to this repo."
+- "Use `github-actions-pro` to audit our workflows: pinning, permissions, and checks that can never fail."
+- "Use `github-actions-pro` to write CI that runs the package tests on Linux and the app tests on macOS."
+- "Use `github-ci-ops-pro` to find out why CI got slow and what our macOS minutes go to."
+- "Use `github-ci-ops-pro` to respond to the compromised action advisory and rotate what was exposed."
 
 Each skill produces a file-by-file findings report with before/after code fixes and a prioritized summary.
 
@@ -589,7 +595,7 @@ In `recommended` (memory-storage). Short checklists; examples and the audit work
 - Deprecate with mandatory `message =` and `replaceWith = ReplaceWith(...)`. Escalate `WARNING` → `ERROR` → `HIDDEN` over releases.
 - Wire Dokka `externalDocumentationLink` to AndroidX/stdlib so symbols like `[Activity]` resolve.
 
-### GitHub workflow (`github-actions.md`, `github-workflow-pro`)
+### GitHub workflow and CI (`github-actions.md`, `github-workflow-pro`, `github-actions-pro`, `github-ci-ops-pro`)
 
 In `recommended` (github), for either platform. The pull-request behavior itself lives in the `CLAUDE.md` templates' **Pull requests** section, because it applies to every task rather than to a file type. The rule fires on `.github/workflows/**`, `.github/actions/**`, and `dependabot.yml`:
 
@@ -598,8 +604,14 @@ In `recommended` (github), for either platform. The pull-request behavior itself
 - **No untrusted event text in `run:`** (titles, bodies, branch names, comments). Pass it through `env:`.
 - **No PR code under `pull_request_target` / `workflow_run`**; secrets stay out of fork and Dependabot runs.
 - **`timeout-minutes` and `concurrency`** on every job; Linux where possible (macOS minutes cost 10×); pinned runner image, Xcode, and JDK; `setup-gradle` and SPM caches.
+- **Gates that can fail**: no `continue-on-error` / `|| true` on checks, `pipefail` when piping build output, drift checks end in `git diff --exit-code`.
+- **Current runtimes**: first-party actions on their Node 24 majors (Node 20 left the hosted runners in September 2026), `$GITHUB_OUTPUT` instead of `::set-output`; bot PRs opened with a GitHub App token so CI runs on them.
 
-The `github-workflow-pro` skill opens and updates PRs (template, title and body, `Fixes #N`, draft, `--assignee @me` or the requester under a bot identity, reviewers from CODEOWNERS, labels), answers review comments, triages failed checks (`gh run view --log-failed`, real vs flaky vs infrastructure), writes and triages issues, cuts releases with `--generate-notes` and `.github/release.yml`, and sets up a repo (PR template, issue forms, CODEOWNERS, rulesets, Dependabot for Swift, Gradle, Actions, and bundler, security settings). It never merges, approves, or skips a check without being asked. `install.sh audit --topic github` flags unpinned actions, missing `permissions:`, script injection, PR-code checkout under privileged triggers, missing timeouts, and repos with no PR template or dependency updates.
+The `github-workflow-pro` skill opens and updates PRs (template, title and body, `Fixes #N`, draft, `--assignee @me` or the requester under a bot identity, reviewers from CODEOWNERS, labels), answers review comments, triages failed checks (`gh run view --log-failed`, real vs flaky vs infrastructure), writes and triages issues, cuts releases with `--generate-notes` and `.github/release.yml`, and sets up a repo (PR template, issue forms, CODEOWNERS, rulesets, Dependabot for Swift, Gradle, Actions, and bundler, security settings). It never merges, approves, or skips a check without being asked.
+
+The `github-actions-pro` skill writes and audits workflows: Apple CI (SPM tests on Linux, pinned Xcode and simulators, `.xcresult` on failure) and Android CI (setup-gradle, KVM emulators, lint SARIF), hardening (token scopes, SHA pinning, injection, privileged triggers, secrets, cache poisoning), reliability (checks that can never fail, a required-check gate job, timeouts, bot PRs, deprecations and migrations), and reuse (composite actions, reusable workflows, matrices). The `github-ci-ops-pro` skill runs CI day to day: finding, re-running, and dispatching runs, debug logging, workflows that stopped running, minutes and cache cost, secrets, variables, environments and rotation, Actions settings, GitHub App tokens, hosted and self-hosted runners, and incident response for a compromised action or leaked secret.
+
+`install.sh audit --topic github` flags unpinned actions, missing `permissions:`, script injection, PR-code checkout under privileged triggers, missing timeouts, steps that can't fail, first-party actions older than their Node 24 releases, end-of-life Node versions, deprecated workflow commands, `macos-latest`, bot PRs opened with `GITHUB_TOKEN`, and repos with no PR template or dependency updates.
 
 ### AI steering files (`ai-steering-files.md`)
 

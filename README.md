@@ -20,7 +20,7 @@ One `install.sh` bootstraps modern review, testing, style, accessibility, locali
 |------|---------------|
 | **Apple rules** | Swift 6 concurrency · SwiftUI MVVM · design system + iconography · motion design · adaptive layout / iPhone Duo · touch on Mac · accessibility · testing · DocC · localization · SPM + modular architecture · repository pattern (opt-in) · linting · logging · memory + storage · App Intents + Siri (opt-in) · Xcode build security (opt-in) · library authoring: API stability, XCFrameworks (opt-in) · Foundation Models · visionOS · TestFlight · regional App Store compliance · Objective-C |
 | **Android rules** | Kotlin/Compose/MVVM/Hilt · modular architecture · MVVM + repository pattern (opt-in) · coroutines · design system + iconography · motion design · accessibility · large screens / foldables / desktop windows · testing · KDoc · localization · Gradle · linting · logging · memory + storage · Gemini Nano / Firebase AI · Play beta · regional store compliance · library modules: explicit API, ABI checks, Maven Central (opt-in) |
-| **Cross-platform** | AI steering files · terse comments + commits · project docs · Apple + Android in one repo · GitHub workflow: PRs, review, CI triage, releases, secure Actions |
+| **Cross-platform** | AI steering files · terse comments + commits · project docs · Apple + Android in one repo · GitHub workflow: PRs, review, CI triage, releases · GitHub Actions CI: secure workflows, gates that fail, CI operations |
 | **Skills (Claude)** | On-demand deep-review agents for both platforms |
 | **Agents** | One rule source → Claude Code, Copilot, Cursor, Gemini, Codex, Kiro, Android Studio |
 | **MCP recipes** | XcodeBuildMCP · Xcode-native · android-mcp-server · Firebase · Sentry |
@@ -36,7 +36,8 @@ Specialized categories (`persistence`, `ai`, `migration`, `shrinking`,
 Building a Swift package or Android library rather than an app? Add `library`
 (`--features recommended,library`); `recommend` suggests it automatically.
 The `github` category (in `recommended`) covers opening and landing PRs,
-review and failed-check triage, issues, releases, and secure GitHub Actions.
+review and failed-check triage, issues, releases, writing and hardening
+GitHub Actions workflows, and running CI day to day.
 
 ## Getting started
 
