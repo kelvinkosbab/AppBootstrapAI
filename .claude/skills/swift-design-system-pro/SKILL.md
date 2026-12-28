@@ -83,3 +83,5 @@ End of example.
 - `references/tokens-and-theming.md` — color roles and asset-catalog variants, type scale and custom fonts with Dynamic Type, spacing/shape scales, concentric corners, Liquid Glass adoption, environment theming.
 - `references/components.md` — style protocols vs wrapper views, the core component set, slot APIs, statelessness, accessibility baked in, previews, the gallery, snapshot testing.
 - `references/bootstrap.md` — the DesignSystem module skeleton (files and starter code), Package.swift wiring, audit searches, and the incremental migration playbook.
+- `references/design-system-conventions.md` — The long form of the `apple-design-system.md` rule: tokens, Liquid Glass, styles vs wrappers, theming, previews, adoption, pitfalls.
+- `references/iconography-conventions.md` — The long form of the `apple-iconography.md` rule: the `AppIcon` facade, sizing, rendering, effects, custom symbols, icon accessibility, app icons.

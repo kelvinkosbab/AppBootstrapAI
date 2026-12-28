@@ -1,6 +1,6 @@
 ---
 name: swift-package-pro
-description: Reviews Swift Package Manager libraries for public API design, module organization, dependency hygiene, and modern SPM features. Use when reading, writing, or reviewing Swift packages.
+description: Reviews Swift Package Manager libraries for public API design, module organization, dependency hygiene, macros, and modern SPM features. Use when reading, writing, or reviewing Swift packages.
 license: MIT
 metadata:
   author: Kelvin Kosbab
@@ -18,6 +18,7 @@ Review process:
 1. Check resource handling for `.process` vs `.copy` correctness using `references/resources.md`.
 1. Validate semantic versioning, `@available`, and deprecation patterns using `references/versioning.md`.
 1. Check inter-module dependency graph for cycles or unnecessary coupling using `references/module-organization.md`.
+1. If the package declares or depends on macros, check layout, swift-syntax prebuilts, diagnostics, and expansion tests using `references/macros.md`.
 
 If doing a partial review, load only the relevant reference files.
 
@@ -83,3 +84,4 @@ End of example.
 - `references/public-api.md` — Access control, `public import` vs `import`, `InternalImportsByDefault`, API stability.
 - `references/resources.md` — Bundle resources, `.process` vs `.copy`, `Bundle.module`, SPM limitations (.xcdatamodeld).
 - `references/versioning.md` — Semantic versioning, `@available`, `@_spi`, deprecation, breaking change checklist.
+- `references/macros.md` — Writing and depending on macros: when to write one, package layout, swift-syntax prebuilts and versions, roles, diagnostics, expansion tests.

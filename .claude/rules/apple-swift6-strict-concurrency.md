@@ -1,51 +1,53 @@
 ---
-description: Enforce Swift 6.4 strict concurrency rules when writing or reviewing Swift code
+description: Enforce Swift 6 strict concurrency (6.2+ isolation defaults) when writing or reviewing Swift code
 globs: "**/*.swift"
 paths:
   - "**/*.swift"
 must:
-  - "Never use `@unchecked Sendable`; redesign instead."
-  - "Put `@MainActor` on the type, not on individual methods."
-  - "Prefer structured concurrency over `DispatchQueue.main.async`; no global mutable `static var`."
-  - "Objective-C delegate conformances use `@preconcurrency`, not `nonisolated` methods."
+  - "Never use `@unchecked Sendable`; use an actor, a `Sendable` value type, or `Mutex` instead."
+  - "With `NonisolatedNonsendingByDefault`, a `nonisolated async` function runs on the caller's actor; mark CPU or blocking work `@concurrent`."
+  - "Put `@MainActor` on the type, and only where the module's default isolation isn't already MainActor."
+  - "Re-check actor state after every `await`; no `DispatchQueue.main.async`, `Task.detached`, or global mutable `static var`."
 ---
 
-# Swift 6.4 Strict Concurrency
+# Swift 6 Strict Concurrency
 
-This project uses `SWIFT_STRICT_CONCURRENCY = complete` and `.swiftLanguageMode(.v6)`. All `Sendable` violations are compile errors, not warnings.
+Projects build in the `.v6` language mode (`SWIFT_STRICT_CONCURRENCY = complete`), so data-race diagnostics are errors. "Swift 6.4" is the toolchain; the language mode stays `.v6`. Deep review and examples: `swift-concurrency-pro` (`references/new-features.md` for the 6.2 isolation changes, `actors.md` for reentrancy).
 
-> **Toolchain vs. language mode.** "Swift 6.4" is the current toolchain (ships with Xcode 27); the **language mode is `.v6`** — unchanged since Swift 6.0, so the rules below are stable across the 6.x line. Bump the toolchain freely; keep the mode pinned at `.v6`. The actor-isolation refinements introduced in Swift 6.2 (default-actor isolation, `@concurrent`, `Task.immediate`, isolated conformances, caller-actor `async` behavior) remain the baseline under 6.4. In an app's local package, UI and feature modules turn on default-actor isolation per module with `.defaultIsolation(MainActor.self)` (tools 6.2; see `apple-spm-package-conventions.md`); Core and libraries stay nonisolated.
+## Know the module's isolation settings first
 
-## Core Rules
+The bundle's app packages (`scaffold-spm-package.sh`, `Package.template.swift`) turn on two upcoming features, and UI / feature modules add `.defaultIsolation(MainActor.self)`. Check the target's settings before you add or remove an annotation:
 
-- Prefer `@MainActor` at the **type level** over annotating individual properties or methods.
-- Never use `@unchecked Sendable` — redesign to avoid it.
-- Avoid `DispatchQueue.main.async` — use structured concurrency (`Task`, `async`/`await`).
-- Avoid global mutable state (`static var`) — use actor-isolated singletons or dependency injection.
-- Never use `try!` or `force_try` — use `do/catch` with proper error handling and logging.
+- **`NonisolatedNonsendingByDefault` (SE-0461)**: a `nonisolated async` function runs on the **caller's** actor. Calling it from the main actor does not move the work off it. Mark CPU-heavy or blocking work `@concurrent`, and never write a `nonisolated async` function expecting it to run in the background.
+- **`.defaultIsolation(MainActor.self)`**: every declaration is `@MainActor` unless marked otherwise. Don't add a redundant `@MainActor`; mark types that must not be on the main actor `nonisolated` (parsers, value types used off-main).
+- **`InferIsolatedConformances` (SE-0470)**: a main-actor type's conformance is main-actor isolated. Write `nonisolated` on the conformance only when other isolation domains call it.
+- Core, data, and published-library modules stay nonisolated by default; their types are `Sendable` values, actors, or nonisolated.
 
-## Type Patterns
+## Pick the right home for state
 
-- **View models**: `@MainActor @Observable final class`
-- **Service classes** (scanners, publishers): `@MainActor final class` — implicitly `Sendable`
-- **Core Data types**: `@MainActor` since all access goes through `viewContext`
-- **SwiftData types**: `@MainActor` for `PreferencesStore` and similar persistence wrappers
-- **Value types** crossing isolation boundaries: must conform to `Sendable` explicitly
+- **UI state and view models**: `@MainActor @Observable final class` (see `apple-swiftui-mvvm.md`), with `@MainActor` on the type, not on members.
+- **Shared mutable state used off the main actor** (caches, sessions, I/O coordinators): an `actor`. Don't put networking, parsing, or disk work on a `@MainActor` class just to satisfy the compiler.
+- **Small synchronous state guarded by a lock**: `Mutex` from `Synchronization` in a `final class`, which is `Sendable` without `@unchecked`.
+- **Values crossing isolation boundaries**: `Sendable` structs and enums. Use `sending` parameters or results to pass a non-`Sendable` value you hand off for good.
+- **Never `@unchecked Sendable`.** `nonisolated(unsafe)` only on a `let` the compiler can't prove safe, with a comment saying why.
+- **No global mutable `static var`**: a `static let` of a `Sendable` type, an actor, or an injected dependency.
 
-## Protocol Patterns
+## Structured over unstructured
 
-- `@MainActor` protocols inherit `AnyObject, Sendable`
-- ObjC protocol conformances (`NetServiceDelegate`, `NetServiceBrowserDelegate`): use `@preconcurrency` on the conformance, not `nonisolated` methods
+- **`async let` or a task group** for parallel child work; never `Task {}` in a loop.
+- **`Task {}`** only to bridge from synchronous code (a button action, a delegate callback); store and cancel it if it can outlive its caller. **No `Task.detached`** unless you need to shed the caller's isolation and priority, and say why.
+- **No `DispatchQueue.main.async`**, `DispatchSemaphore` waits on async work, or `MainActor.assumeIsolated` unless isolation is guaranteed (and documented) at that call site.
+- **Cancellation is cooperative**: check `Task.isCancelled` or call `try Task.checkCancellation()` in loops; never swallow `CancellationError`.
 
-## Common Patterns
+## Actor reentrancy
 
-- `nonisolated let` for properties needed by `nonisolated` protocol requirements (e.g., `Identifiable.id`)
-- `nonisolated(unsafe)` only for truly safe statics that can't satisfy the compiler
-- `@preconcurrency` on ObjC protocol conformances and `EnvironmentKey` where the protocol predates concurrency
-- When both sides of a delegate chain are `@MainActor`, call delegate methods directly — no `nonisolated` or `Task` hop needed
+- An actor can run other calls while one is suspended at an `await`. **Re-validate any state you read before the `await`** after it resumes; don't check-then-await-then-act.
+- Coalesce duplicate in-flight work by storing a `Task` in the actor (for example, one download per URL) instead of a boolean flag.
 
-## SwiftUI-Specific
+## Interop
 
-- In SwiftUI View body code, do **not** wrap `@State` mutations in `Task { @MainActor in }` — Views already run on the main actor
-- Use `[weak self]` in `Task` closures that capture `self` with a delay (e.g., `Task.sleep`)
-- Properties accessed from nonisolated contexts (like `UIDevice.current`) must be annotated with `@MainActor`
+- **Objective-C delegate protocols** (`URLSessionDelegate`, `CLLocationManagerDelegate`): `@preconcurrency` on the conformance, not `nonisolated` methods. When both sides are `@MainActor`, call through directly with no `Task` hop.
+- **Completion-handler APIs**: wrap with `withCheckedThrowingContinuation`, resuming exactly once on every path.
+- **SwiftUI environment values**: declare with `@Entry`, not a hand-written `EnvironmentKey`.
+- **Inside a `View`**, don't wrap `@State` changes in `Task { @MainActor in }`; the body is already main-actor.
+- Retain cycles from `Task` and closure captures are covered by `apple-memory-management.md`.

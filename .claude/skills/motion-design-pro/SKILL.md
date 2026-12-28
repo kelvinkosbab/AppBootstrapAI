@@ -81,3 +81,4 @@ End of example.
 - `references/patterns.md`: entrance and exit, press, hover and focus, toggle, success, error, loading, ambient, and multi-element recipes, with SwiftUI and Compose sketches.
 - `references/motion-spec.md`: the designer–developer contract: the `docs/design/motion.md` template, token files for both platforms, and Lottie / dotLottie handoff rules.
 - `references/review.md`: scan commands, the quality checklist, motion smells and their fixes.
+- `references/swiftui-motion.md`: the long form of the `apple-motion-design.md` rule: the `Motion` token enum, timing by element, SwiftUI animation APIs, Reduce Motion code, Lottie playback.
