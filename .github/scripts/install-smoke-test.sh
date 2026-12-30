@@ -9,8 +9,8 @@
 #   bash .github/scripts/install-smoke-test.sh                # all
 #   bash .github/scripts/install-smoke-test.sh upgrade audit  # just these
 #
-# CI runs one part per job (install-smoke-test.yml), so a failure names the
-# area that broke.
+# CI runs one part per job on Ubuntu and all parts in one job on macOS
+# (install-smoke-test.yml); either way a failure names the part that broke.
 
 set -uo pipefail
 
