@@ -131,6 +131,11 @@ The `1.0.0` section reconstructs the bundle's capabilities from pre-tag history.
 
 ### Fixed
 
+- **macOS smoke tests no longer fail CI on unchanged code.** The seven
+  parallel macOS jobs often waited past what hosted arm64 runners could take
+  and were cancelled ("not acquired by Runner"). Every part now runs in one
+  macOS job, Ubuntu keeps one job per part, and both have `timeout-minutes`.
+
 - **Install manifest is real JSON.** `lib/write_manifest.py` writes
   `.appbootstrap-manifest.json` with `json` instead of `printf`, so a bundle
   path or repo URL containing `"` or `\` no longer breaks `upgrade` and

@@ -20,20 +20,31 @@ on:
 
 jobs:
   smoke-test:
-    # Run on Ubuntu and macOS — the installer ships to both kinds of dev
-    # machines and bash arithmetic / tempdir layout differ between them.
-    # One job per part (.github/scripts/smoke/), so a failure names the area
-    # that broke and the parts run in parallel.
-    name: smoke (${{ matrix.part }}, ${{ matrix.os }})
+    # One Ubuntu job per part (.github/scripts/smoke/), so a failure names the
+    # area that broke and the parts run in parallel.
+    name: smoke (${{ matrix.part }}, ubuntu-latest)
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
         part: [install, agents, categories, upgrade, uninstall, audit, scaffold]
-
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - name: Run smoke test part
         run: bash .github/scripts/smoke/${{ matrix.part }}.sh
+
+  smoke-test-macos:
+    # The installer also ships to Macs, where bash arithmetic and tempdir
+    # layout differ. All parts run in one macOS job: seven parallel macOS jobs
+    # outran hosted arm64 capacity, and jobs no runner picked up were
+    # cancelled ("not acquired by Runner"), failing CI on unchanged code.
+    name: smoke (all parts, macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run every smoke test part
+        run: bash .github/scripts/install-smoke-test.sh
